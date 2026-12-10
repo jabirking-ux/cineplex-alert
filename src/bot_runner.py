@@ -317,6 +317,12 @@ def run_session(
 ) -> None:
     """Run the monitoring & Telegram command loop for `session_seconds`."""
     start_mono = time.monotonic()
+    mode = state.get("mode", "5m")
+    print(
+        f"[Monitor] Starting session (duration={session_seconds}s, mode={mode}, "
+        f"total_checks={state.get('total_checks', 0)})",
+        flush=True,
+    )
 
     while True:
         now_ts = time.time()
@@ -342,6 +348,7 @@ def run_session(
         interval = MODE_INTERVALS.get(mode, 300)
         last_check = float(state.get("last_check_ts", 0))
         if force_check or last_check == 0 or (now_ts - last_check) >= interval:
+            print("[Monitor] Running scrape cycle...", flush=True)
             summary = scrape_fn()
             process_scrape_summary(summary, state, tg, time.time())
             check_num = state.get("total_checks", 0)
@@ -363,6 +370,7 @@ def run_session(
 
         elapsed = time.monotonic() - start_mono
         if session_seconds <= 0 or elapsed >= session_seconds:
+            print(f"[Monitor] Session complete (elapsed={elapsed:.1f}s).", flush=True)
             break
 
         time.sleep(min(2.0, max(0.2, session_seconds - elapsed)))
