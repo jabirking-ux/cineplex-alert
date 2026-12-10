@@ -344,9 +344,13 @@ def run_session(
         if force_check or last_check == 0 or (now_ts - last_check) >= interval:
             summary = scrape_fn()
             process_scrape_summary(summary, state, tg, time.time())
+            check_num = state.get("total_checks", 0)
+            check_time = format_bst(state.get("last_check_ts", 0))
+            check_res = state.get("last_check_result", "OK")
+            print(f"[Check #{check_num}] ({check_time}) {check_res}", flush=True)
             tg.send_message(
-                f"🔍 <b>Check #{state.get('total_checks', 0)}</b> ({escape_html(format_bst(state.get('last_check_ts', 0)))})\n"
-                f"📝 {escape_html(state.get('last_check_result', 'OK'))}",
+                f"🔍 <b>Check #{check_num}</b> ({escape_html(check_time)})\n"
+                f"📝 {escape_html(check_res)}",
                 disable_notification=True,
             )
             if save_fn is not None:
