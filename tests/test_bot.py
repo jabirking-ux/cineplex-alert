@@ -266,5 +266,34 @@ class BotRunnerTests(unittest.TestCase):
         self.assertIn("BST (UTC+6)", formatted)
 
 
+class DiscordWebhookTests(unittest.TestCase):
+    def test_html_to_discord_markdown_converts_tags_and_entities(self) -> None:
+        from src.discord_client import html_to_discord_markdown
+
+        raw = "<b>HALL 3</b> — <i>Bali Arcade &amp; Chattogram</i> <code>/ack</code>"
+        converted = html_to_discord_markdown(raw)
+        self.assertEqual(converted, "**HALL 3** — *Bali Arcade & Chattogram* `/ack`")
+
+    def test_discord_webhook_send_and_suppress_notifications(self) -> None:
+        from unittest.mock import MagicMock, patch
+        from src.discord_client import DiscordWebhookClient
+
+        client = DiscordWebhookClient("https://discord.com/api/webhooks/123/abc")
+        mock_resp = MagicMock(status_code=204)
+
+        with patch.object(client.session, "post", return_value=mock_resp) as mock_post:
+            ok = client.send_message("<b>Alert</b>", disable_notification=True)
+
+        self.assertTrue(ok)
+        mock_post.assert_called_once()
+        _, kwargs = mock_post.call_args
+        self.assertEqual(kwargs["json"]["content"], "**Alert**")
+        self.assertEqual(kwargs["json"]["flags"], 4096)
+
+        cmds, uid = client.get_commands(42)
+        self.assertEqual(cmds, [])
+        self.assertEqual(uid, 42)
+
+
 if __name__ == "__main__":
     unittest.main()
